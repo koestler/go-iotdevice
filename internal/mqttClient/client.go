@@ -151,6 +151,8 @@ func NewV5(
 	go client.runPublish()
 
 	return client, nil
+		cancel()
+		client.publishBacklog.Close()
 }
 
 // keepAliveSeconds converts d to the MQTT keep alive field, bounded to 1s..65535s.
