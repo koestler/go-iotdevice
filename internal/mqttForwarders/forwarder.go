@@ -69,7 +69,11 @@ func RunMqttForwarders(
 
 	// delay first avail / struct / realtime message to give hass time to first process the discovery message and then
 	// get the initial state from the realtime message
-	time.Sleep(time.Second)
+	select {
+	case <-mc.GetCtx().Done():
+		return
+	case <-time.After(time.Second):
+	}
 
 	if sCfg := cfg.AvailabilityDevice(); sCfg.Enabled() {
 		for _, deviceConfig := range sCfg.Devices() {
