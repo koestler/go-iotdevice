@@ -6,6 +6,7 @@ import (
 
 	"github.com/eclipse/paho.golang/autopaho"
 	"github.com/eclipse/paho.golang/paho"
+	"github.com/koestler/go-iotdevice/v3/internal/queue"
 )
 
 func (c *ClientStruct) enqueuePublish(p paho.Publish) {
@@ -14,17 +15,28 @@ func (c *ClientStruct) enqueuePublish(p paho.Publish) {
 	}
 }
 
-// runPublish lives as long as the client; after every (re)connection it drains the backlog.
-// A wake-up arriving while a previous drain is still failing stays buffered and is handled right after,
-// so a reconnect can never be missed.
+// runPublish lives as long as the client. After every (re)connection it announces the availability and then
+// forwards the backlog until a publish fails because the connection is down.
+// Waiting for the next element and for a reconnect happens in one select, so a reconnect is never missed
+// even if the connection dropped while the backlog was empty.
 func (c *ClientStruct) runPublish() {
+	var cm *autopaho.ConnectionManager
+	var dequeue <-chan queue.Element[paho.Publish] // nil (blocks forever) while the connection is down
+
 	for {
 		select {
 		case <-c.ctx.Done():
 			return
-		case cm := <-c.publishWake:
+		case cm = <-c.publishWake:
 			c.publishOnline(cm)
-			c.drainBacklog(cm)
+			dequeue = c.publishBacklog.Dequeue()
+		case e, ok := <-dequeue:
+			if !ok {
+				return // backlog closed
+			}
+			if !c.publishElement(cm, e) {
+				dequeue = nil // wait for the next publishWake
+			}
 		}
 	}
 }
@@ -40,45 +52,45 @@ func (c *ClientStruct) publishOnline(cm *autopaho.ConnectionManager) {
 	}
 }
 
-// drainBacklog forwards the backlog to the broker until the backlog is closed or a publish fails.
-func (c *ClientStruct) drainBacklog(cm *autopaho.ConnectionManager) {
-	for e := range c.publishBacklog.Dequeue() {
-		pr, err := cm.Publish(c.ctx, &e.Value)
+// publishElement forwards one backlog element to the broker and settles it.
+// It returns false when the connection is down (or the client is shutting down) and publishing must pause.
+func (c *ClientStruct) publishElement(cm *autopaho.ConnectionManager, e queue.Element[paho.Publish]) (proceed bool) {
+	pr, err := cm.Publish(c.ctx, &e.Value)
 
-		// message rejected by the client library, drop it
-		if errors.Is(err, paho.ErrInvalidArguments) {
-			log.Printf("mqttClient[%s]: invalid message, discarding: topic=%s: %s", c.cfg.Name(), e.Value.Topic, err)
-			e.Next(true)
-			continue
-		}
-
-		// message rejected by the broker, drop it
-		if pr != nil && pr.ReasonCode >= 0x80 {
-			log.Printf("mqttClient[%s]: message rejected by broker, discarding: topic=%s reason=%d: %v",
-				c.cfg.Name(), e.Value.Topic, pr.ReasonCode, err,
-			)
-			e.Next(true)
-			continue
-		}
-
-		// client disconnected (or shutting down): stop and wait for the next publishWake after reconnecting
-		if errors.Is(err, autopaho.ConnectionDownError) || c.ctx.Err() != nil {
-			if c.cfg.LogDebug() {
-				log.Printf("mqttClient[%s]: connection down, pausing publish until reconnect", c.cfg.Name())
-			}
-			e.Next(false) // keep the message at the front of the backlog
-			return
-		}
-
-		if err != nil {
-			if c.cfg.LogDebug() {
-				log.Printf("mqttClient[%s]: error during publish, keeping in backlog: %s", c.cfg.Name(), err)
-			}
-			e.Next(false)
-			continue
-		}
-
-		// successful publish: remove the message from the backlog
+	// message rejected by the client library, drop it
+	if errors.Is(err, paho.ErrInvalidArguments) {
+		log.Printf("mqttClient[%s]: invalid message, discarding: topic=%s: %s", c.cfg.Name(), e.Value.Topic, err)
 		e.Next(true)
+		return true
 	}
+
+	// message rejected by the broker, drop it
+	if pr != nil && pr.ReasonCode >= 0x80 {
+		log.Printf("mqttClient[%s]: message rejected by broker, discarding: topic=%s reason=%d: %v",
+			c.cfg.Name(), e.Value.Topic, pr.ReasonCode, err,
+		)
+		e.Next(true)
+		return true
+	}
+
+	// client disconnected (or shutting down): keep the message at the front and wait for the next publishWake
+	if errors.Is(err, autopaho.ConnectionDownError) || c.ctx.Err() != nil {
+		if c.cfg.LogDebug() {
+			log.Printf("mqttClient[%s]: connection down, pausing publish until reconnect", c.cfg.Name())
+		}
+		e.Next(false)
+		return false
+	}
+
+	if err != nil {
+		if c.cfg.LogDebug() {
+			log.Printf("mqttClient[%s]: error during publish, keeping in backlog: %s", c.cfg.Name(), err)
+		}
+		e.Next(false)
+		return true
+	}
+
+	// successful publish: remove the message from the backlog
+	e.Next(true)
+	return true
 }
