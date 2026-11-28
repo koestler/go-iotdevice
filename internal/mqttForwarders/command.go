@@ -38,12 +38,28 @@ func commandRoutine(
 ) {
 	regSubscription := dev.RegisterDb().Subscribe(ctx, filter)
 
+	removes := make(map[string]func()) // register name -> remove of its route
+	defer func() {
+		for _, remove := range removes {
+			remove()
+		}
+	}()
+
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case reg := <-regSubscription:
-			setupCommandSubscription(ctx, cfg, dev, mc, commandStorage, reg)
+		case reg, ok := <-regSubscription:
+			if !ok {
+				return
+			}
+			remove := setupCommandSubscription(ctx, cfg, dev, mc, commandStorage, reg)
+
+			// the register changed: replace the route that still holds the stale register
+			if old, exists := removes[reg.Name()]; exists {
+				old()
+			}
+			removes[reg.Name()] = remove
 		}
 	}
 }
@@ -55,7 +71,7 @@ func setupCommandSubscription(
 	mc mqttClient.Client,
 	commandStorage *dataflow.ValueStorage,
 	register dataflow.Register,
-) {
+) (remove func()) {
 	topic := cfg.CommandTopic(dev.Name(), register.Name())
 	logDebug := cfg.LogDebug()
 
@@ -65,7 +81,7 @@ func setupCommandSubscription(
 
 	deviceName := dev.Name()
 
-	mc.AddRoute(ctx, topic, func(m mqttClient.Message) {
+	return mc.AddRoute(ctx, topic, func(m mqttClient.Message) {
 		msg, err := parseCommandMessagePayload(m.Payload())
 		if err != nil {
 			log.Printf("mqttClient[%s]->device[%s]->command: cannot parse message: %s", mc.Name(), dev.Name(), err)
