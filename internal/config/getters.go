@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/types"
+	"github.com/koestler/go-iotdevice/v4/internal/types"
 )
 
 // Getters for Config struct

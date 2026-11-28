@@ -8,7 +8,7 @@ import (
 	"github.com/eclipse/paho.golang/autopaho"
 	"github.com/eclipse/paho.golang/paho"
 	"github.com/eclipse/paho.golang/paho/session"
-	"github.com/koestler/go-iotdevice/v3/internal/queue"
+	"github.com/koestler/go-iotdevice/v4/internal/queue"
 )
 
 // time to wait before retrying a message after an unexpected publish error

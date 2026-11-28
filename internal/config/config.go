@@ -14,7 +14,7 @@ import (
 
 	"errors"
 	"github.com/google/uuid"
-	"github.com/koestler/go-iotdevice/v3/internal/types"
+	"github.com/koestler/go-iotdevice/v4/internal/types"
 	"gopkg.in/yaml.v3"
 	"maps"
 )

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"errors"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-victron/vedirect"
 	"github.com/koestler/go-victron/vedirectapi"
 	"github.com/koestler/go-victron/veregister"

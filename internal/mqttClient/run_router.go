@@ -7,7 +7,7 @@ import (
 
 	"github.com/eclipse/paho.golang/autopaho"
 	"github.com/eclipse/paho.golang/paho"
-	"github.com/koestler/go-iotdevice/v3/pkg/mqtttopic"
+	"github.com/koestler/go-iotdevice/v4/pkg/mqtttopic"
 )
 
 func (c *ClientStruct) runRouter(cm *autopaho.ConnectionManager) {

@@ -3,9 +3,9 @@ package run
 import (
 	"log"
 
-	"github.com/koestler/go-iotdevice/v3/internal/config"
-	"github.com/koestler/go-iotdevice/v3/internal/modbus"
-	"github.com/koestler/go-iotdevice/v3/internal/pool"
+	"github.com/koestler/go-iotdevice/v4/internal/config"
+	"github.com/koestler/go-iotdevice/v4/internal/modbus"
+	"github.com/koestler/go-iotdevice/v4/internal/pool"
 )
 
 func Modbus(

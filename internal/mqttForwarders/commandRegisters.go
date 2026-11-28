@@ -3,7 +3,7 @@ package mqttForwarders
 import (
 	"slices"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 func getCommandFilter(cfg Config, devName string) dataflow.RegisterFilterFunc {

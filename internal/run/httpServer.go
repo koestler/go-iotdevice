@@ -3,12 +3,12 @@ package run
 import (
 	"log"
 
-	"github.com/koestler/go-iotdevice/v3/internal/config"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/device"
-	"github.com/koestler/go-iotdevice/v3/internal/httpServer"
-	"github.com/koestler/go-iotdevice/v3/internal/pool"
-	"github.com/koestler/go-iotdevice/v3/internal/restarter"
+	"github.com/koestler/go-iotdevice/v4/internal/config"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/device"
+	"github.com/koestler/go-iotdevice/v4/internal/httpServer"
+	"github.com/koestler/go-iotdevice/v4/internal/pool"
+	"github.com/koestler/go-iotdevice/v4/internal/restarter"
 )
 
 func HttpServer(

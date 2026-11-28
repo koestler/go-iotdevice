@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/genset"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/genset"
 )
 
 var ErrUnknownInputName = errors.New("unknown input name")

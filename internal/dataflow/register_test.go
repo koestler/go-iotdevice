@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 func getTestTextRegisterWithName(name string) dataflow.RegisterStruct {

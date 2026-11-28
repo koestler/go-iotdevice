@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"errors"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 type registerResponse struct {

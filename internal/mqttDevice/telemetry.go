@@ -5,9 +5,9 @@ import (
 	"encoding/json/v2"
 	"log"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/mqttClient"
-	"github.com/koestler/go-iotdevice/v3/internal/mqttForwarders"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/mqttClient"
+	"github.com/koestler/go-iotdevice/v4/internal/mqttForwarders"
 )
 
 func parseTelemetryPayload(payload []byte) (msg mqttForwarders.TelemetryMessage, err error) {

@@ -2,7 +2,7 @@ package dataflow_test
 
 import (
 	"fmt"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 func getSimpleTestRegister(category, name string) dataflow.RegisterStruct {

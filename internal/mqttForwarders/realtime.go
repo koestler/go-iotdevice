@@ -6,9 +6,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/device"
-	"github.com/koestler/go-iotdevice/v3/internal/mqttClient"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/device"
+	"github.com/koestler/go-iotdevice/v4/internal/mqttClient"
 )
 
 type RealtimeMessage struct {

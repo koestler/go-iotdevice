@@ -1,6 +1,6 @@
 package dataflow_test
 
-import "github.com/koestler/go-iotdevice/v3/internal/dataflow"
+import "github.com/koestler/go-iotdevice/v4/internal/dataflow"
 
 // MockRegisterFilterConf implements dataflow.RegisterFilterConf by returning its fields.
 type MockRegisterFilterConf struct {

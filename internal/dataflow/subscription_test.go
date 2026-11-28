@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 func TestValueStorageSubscribe(t *testing.T) {

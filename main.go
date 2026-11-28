@@ -8,8 +8,8 @@ import (
 	"syscall"
 
 	"github.com/jessevdk/go-flags"
-	"github.com/koestler/go-iotdevice/v3/internal/config"
-	"github.com/koestler/go-iotdevice/v3/internal/run"
+	"github.com/koestler/go-iotdevice/v4/internal/config"
+	"github.com/koestler/go-iotdevice/v4/internal/run"
 )
 
 // is set through the linker by the build scripts
@@ -42,9 +42,9 @@ func getCmdOptions() (cmdOptions CmdOptions, cmdName string) {
 
 	if cmdOptions.Version {
 		if buildVersion == "" {
-			fmt.Println("github.com/koestler/go-iotdevice/v3 locally built version")
+			fmt.Println("github.com/koestler/go-iotdevice/v4 locally built version")
 		} else {
-			fmt.Println("github.com/koestler/go-iotdevice/v3 version:", buildVersion)
+			fmt.Println("github.com/koestler/go-iotdevice/v4 version:", buildVersion)
 			fmt.Println("built at:", buildTime)
 		}
 		os.Exit(ExitSuccess)

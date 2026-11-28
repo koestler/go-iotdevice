@@ -30,7 +30,7 @@ import (
 
 	"github.com/eclipse/paho.golang/autopaho"
 	"github.com/eclipse/paho.golang/paho"
-	"github.com/koestler/go-iotdevice/v3/internal/queue"
+	"github.com/koestler/go-iotdevice/v4/internal/queue"
 	"github.com/koestler/go-list"
 )
 

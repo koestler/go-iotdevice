@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/genset"
+	"github.com/koestler/go-iotdevice/v4/internal/genset"
 	"github.com/stretchr/testify/assert"
 )
 

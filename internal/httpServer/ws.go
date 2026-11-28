@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/mileusna/useragent"
 
 	"github.com/coder/websocket"

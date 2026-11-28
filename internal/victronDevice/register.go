@@ -1,7 +1,7 @@
 package victronDevice
 
 import (
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-victron/veconst"
 	"github.com/koestler/go-victron/veregister"
 )

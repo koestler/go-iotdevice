@@ -6,8 +6,8 @@ import (
 	"log"
 	"strings"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/mqttForwarders"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/mqttForwarders"
 )
 
 func (f *forwarder) setupCommandForwarder(

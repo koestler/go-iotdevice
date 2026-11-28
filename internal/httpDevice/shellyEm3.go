@@ -4,7 +4,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"net/http"
 )
 

@@ -32,9 +32,6 @@
 * internal refactoring: value storage does not deduplicate values anymore, instead it is done as a filter of the subscription
 * mqtt device: handle case where struct messages change, resubscribe to new topics
 
-### Todo
-* bump go.mod to v4
-
 ## 3.13.0
 * config: make docs path configurable via `HttpServer->DocsPath`
 * add debian packaging

@@ -2,7 +2,7 @@
 [![Audit & Test](https://github.com/koestler/go-iotdevice/actions/workflows/audit.yml/badge.svg)](https://github.com/koestler/go-iotdevice/actions/workflows/audit.yml)
 [![Docker Image CI](https://github.com/koestler/go-iotdevice/actions/workflows/docker-image.yml/badge.svg?branch=main)](https://github.com/koestler/go-iotdevice/actions/workflows/docker-image.yml)
 [![Debian Package](https://github.com/koestler/go-iotdevice/actions/workflows/deb-package.yml/badge.svg)](https://github.com/koestler/go-iotdevice/actions/workflows/deb-package.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/koestler/go-iotdevice/v3.svg)](https://pkg.go.dev/github.com/koestler/go-iotdevice/v3)
+[![Go Reference](https://pkg.go.dev/badge/github.com/koestler/go-iotdevice/v4.svg)](https://pkg.go.dev/github.com/koestler/go-iotdevice/v4)
 
 This tool reads values from various IoT devices like solar chargers directly connected by USB
 or relay boards connected by ethernet and publishes those on [MQTT](http://mqtt.org/) servers.
@@ -195,7 +195,7 @@ If you need the [frontend](https://github.com/koestler/js-iotdevice), you have t
 Also, the swagger documentation will be missing. See [Local Development](#local-development) for more details.
 
 ```bash
-go install github.com/koestler/go-iotdevice/v3@latest
+go install github.com/koestler/go-iotdevice/v4@latest
 curl https://raw.githubusercontent.com/koestler/go-iotdevice/main/documentation/config.yaml -o config.yaml
 
 # optional: download the full and commented configuration file for reference 

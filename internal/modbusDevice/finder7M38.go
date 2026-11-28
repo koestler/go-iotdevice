@@ -12,7 +12,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 const FinderFunctionReadInputRegisters FunctionCode = 0x04

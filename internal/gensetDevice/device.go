@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/device"
-	"github.com/koestler/go-iotdevice/v3/internal/genset"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/device"
+	"github.com/koestler/go-iotdevice/v4/internal/genset"
 )
 
 const clockUpdateInterval = 500 * time.Millisecond

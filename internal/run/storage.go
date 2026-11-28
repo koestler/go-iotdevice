@@ -3,7 +3,7 @@ package run
 import (
 	"context"
 
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
 
 func Storage(logPrefix string) *dataflow.ValueStorage {

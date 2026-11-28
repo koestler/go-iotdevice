@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/koestler/go-iotdevice/v3/internal/types"
+	"github.com/koestler/go-iotdevice/v4/internal/types"
 )
 
 type Nameable interface {

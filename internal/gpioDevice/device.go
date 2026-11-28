@@ -5,8 +5,8 @@ package gpioDevice
 import (
 	"context"
 	"errors"
-	"github.com/koestler/go-iotdevice/v3/internal/dataflow"
-	"github.com/koestler/go-iotdevice/v3/internal/device"
+	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
+	"github.com/koestler/go-iotdevice/v4/internal/device"
 )
 
 type DeviceStruct struct {
