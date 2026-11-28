@@ -3,11 +3,16 @@ package mqttClient
 import (
 	"errors"
 	"log"
+	"time"
 
 	"github.com/eclipse/paho.golang/autopaho"
 	"github.com/eclipse/paho.golang/paho"
+	"github.com/eclipse/paho.golang/paho/session"
 	"github.com/koestler/go-iotdevice/v3/internal/queue"
 )
+
+// time to wait before retrying a message after an unexpected publish error
+const publishRetryDelay = 50 * time.Millisecond
 
 func (c *ClientStruct) enqueuePublish(p paho.Publish) {
 	if c.publishBacklog.Enqueue(p) && c.cfg.LogDebug() {
@@ -74,7 +79,10 @@ func (c *ClientStruct) publishElement(cm *autopaho.ConnectionManager, e queue.El
 	}
 
 	// client disconnected (or shutting down): keep the message at the front and wait for the next publishWake
-	if errors.Is(err, autopaho.ConnectionDownError) || c.ctx.Err() != nil {
+	if errors.Is(err, autopaho.ConnectionDownError) ||
+		errors.Is(err, session.ErrNoConnection) ||
+		errors.Is(err, paho.ErrConnectionLost) ||
+		c.ctx.Err() != nil {
 		if c.cfg.LogDebug() {
 			log.Printf("mqttClient[%s]: connection down, pausing publish until reconnect", c.cfg.Name())
 		}
@@ -87,6 +95,13 @@ func (c *ClientStruct) publishElement(cm *autopaho.ConnectionManager, e queue.El
 			log.Printf("mqttClient[%s]: error during publish, keeping in backlog: %s", c.cfg.Name(), err)
 		}
 		e.Next(false)
+
+		// avoid a busy loop when the error persists
+		select {
+		case <-c.ctx.Done():
+			return false
+		case <-time.After(publishRetryDelay):
+		}
 		return true
 	}
 
