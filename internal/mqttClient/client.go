@@ -15,9 +15,7 @@
 //     that is already registered. Use the returned remove function for that.
 //   - Messages still in the publish backlog when Shutdown is called are discarded.
 //   - Messages received while shutting down are dropped.
-//   - Adding a route re-subscribes its topic, so a retained message is delivered again to all handlers of that topic.
-//   - If a message matches several routes (or several overlapping subscriptions), handlers may be called
-//     once per matching route.
+//   - Handlers must be idempotent: adding routes or reconnecting re-subscribes topics, which may call handlers again.
 package mqttClient
 
 import (
@@ -188,6 +186,7 @@ func (c *ClientStruct) Publish(topic string, payload []byte, qos byte, retain bo
 // The function never blocks and returns immediately.
 // The handler is called inside the central run routine and must be fast and never block (see MessageHandler).
 // The returned function removes the handler again; the topic is unsubscribed once its last handler is removed.
+// Handlers must be idempotent: adding routes or reconnecting may call them again with the same message.
 func (c *ClientStruct) AddRoute(ctx context.Context, route string, handler MessageHandler) (remove func()) {
 	if c.cfg.LogDebug() {
 		log.Printf("mqttClient[%s]: adding route for topic: %s", c.cfg.Name(), route)
