@@ -447,7 +447,7 @@ func (c mqttClientConfigRead) TransformAndValidate(
 	}
 
 	if c.MaxBacklogSize == nil {
-		ret.maxBacklogSize = 512
+		ret.maxBacklogSize = 4096
 	} else if *c.MaxBacklogSize < 8 {
 		err = append(err, fmt.Errorf("%s->MaxBacklogSize=%d must be >=8",
 			errPrefix, *c.MaxBacklogSize,
