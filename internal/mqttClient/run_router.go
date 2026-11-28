@@ -12,7 +12,6 @@ import (
 
 func (c *ClientStruct) runRouter(cm *autopaho.ConnectionManager) {
 	routes := make(map[string]map[uint64]MessageHandler) // route -> routeId -> handler
-	removed := make(map[uint64]struct{})                 // unsubscribe received before subscribe received
 	var connected bool
 
 	for {
@@ -28,12 +27,6 @@ func (c *ClientStruct) runRouter(cm *autopaho.ConnectionManager) {
 		case req := <-c.routeChannel:
 			// add new route
 			if req.handler != nil {
-				if _, ok := removed[req.id]; ok {
-					// remove was received before add route, ignore it
-					delete(removed, req.id)
-					continue
-				}
-
 				handlers, exists := routes[req.route]
 				if !exists {
 					handlers = make(map[uint64]MessageHandler)
@@ -51,11 +44,9 @@ func (c *ClientStruct) runRouter(cm *autopaho.ConnectionManager) {
 			// remove route
 			handlers, ok := routes[req.route]
 			if !ok {
-				removed[req.id] = struct{}{}
 				continue
 			}
 			if _, ok := handlers[req.id]; !ok {
-				removed[req.id] = struct{}{}
 				continue
 			}
 

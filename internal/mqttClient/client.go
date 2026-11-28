@@ -26,6 +26,7 @@ import (
 	"log"
 	"math"
 	"net/url"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -198,24 +199,38 @@ func (c *ClientStruct) AddRoute(ctx context.Context, route string, handler Messa
 
 	id := c.nextSubscriptionID.Add(1)
 
+	removeCh := make(chan struct{})
+
+	// one routine per route sends the add and the remove request, so the router always sees them in this order
 	go func() {
 		select {
 		case <-ctx.Done(): // drop request in case the context is already cancelled
+			return
 		case <-c.ctx.Done(): // drop request in case the client is already shutting down
+			return
+		case <-removeCh: // removed before it was added
+			return
 		case c.routeChannel <- routeRequest{id: id, route: route, handler: handler}:
+		}
+
+		select {
+		case <-c.ctx.Done():
+		case <-removeCh:
+			select {
+			case <-c.ctx.Done():
+			case c.routeChannel <- routeRequest{id: id, route: route}:
+			}
 		}
 	}()
 
+	var once sync.Once
 	return func() {
-		if c.cfg.LogDebug() {
-			log.Printf("mqttClient[%s]: removing route for topic: %s", c.cfg.Name(), route)
-		}
-		go func() {
-			select {
-			case <-c.ctx.Done(): // drop request in case the client is already shutting down
-			case c.routeChannel <- routeRequest{id: id, route: route}:
+		once.Do(func() {
+			if c.cfg.LogDebug() {
+				log.Printf("mqttClient[%s]: removing route for topic: %s", c.cfg.Name(), route)
 			}
-		}()
+			close(removeCh)
+		})
 	}
 }
 
