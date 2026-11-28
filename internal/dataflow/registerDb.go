@@ -8,6 +8,10 @@ import (
 	"sync"
 )
 
+// AddStruct sends to the subscriptions while holding the lock, so the buffer must be larger than
+// the number of registers added at once; otherwise a subscriber waiting for the lock can deadlock the writer.
+const registerSubscriptionCap = 1024
+
 type RegisterSubscription struct {
 	ctx           context.Context
 	outputChannel chan RegisterStruct
@@ -97,7 +101,7 @@ func (rdb *RegisterDb) GetByName(registerName string) (reg RegisterStruct, ok bo
 func (rdb *RegisterDb) Subscribe(ctx context.Context, filter RegisterFilterFunc) <-chan RegisterStruct {
 	s := RegisterSubscription{
 		ctx:           ctx,
-		outputChannel: make(chan RegisterStruct, 16),
+		outputChannel: make(chan RegisterStruct, registerSubscriptionCap),
 		filter:        filter,
 	}
 
