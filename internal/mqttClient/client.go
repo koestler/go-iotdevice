@@ -49,6 +49,7 @@ type ClientStruct struct {
 	routeChannel     chan routeRequest
 	dispatchChannel  chan Message
 	connectedChannel chan *autopaho.ConnectionManager // signals (re)connection, used to resubscribe
+	retryChannel     chan subscribeRetry              // failed subscriptions which the router re-requests if still wanted
 
 	nextSubscriptionID atomic.Uint64
 
@@ -76,6 +77,13 @@ type brokerOp struct {
 	cm        *autopaho.ConnectionManager
 	subscribe bool
 	topics    []string
+	attempt   int // number of failed attempts so far
+}
+
+type subscribeRetry struct {
+	cm      *autopaho.ConnectionManager
+	topics  []string
+	attempt int
 }
 
 func NewV5(
@@ -88,6 +96,7 @@ func NewV5(
 		routeChannel:     make(chan routeRequest),
 		dispatchChannel:  make(chan Message),
 		connectedChannel: make(chan *autopaho.ConnectionManager, 1),
+		retryChannel:     make(chan subscribeRetry),
 
 		subscribeBacklog: list.NewL[brokerOp](),
 		subscribeWake:    make(chan struct{}, 1),
@@ -142,6 +151,8 @@ func NewV5(
 	// start connection manager using a background context, its context is cancelled by cm.Disconnect
 	cm, err := autopaho.NewConnection(context.Background(), client.cliCfg)
 	if err != nil {
+		cancel()
+		client.publishBacklog.Close()
 		return nil, err
 	}
 
@@ -151,8 +162,6 @@ func NewV5(
 	go client.runPublish()
 
 	return client, nil
-		cancel()
-		client.publishBacklog.Close()
 }
 
 // keepAliveSeconds converts d to the MQTT keep alive field, bounded to 1s..65535s.

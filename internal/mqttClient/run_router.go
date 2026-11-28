@@ -24,6 +24,15 @@ func (c *ClientStruct) runRouter(cm *autopaho.ConnectionManager) {
 			c.enqueueSubscribe(cm, true, topics...)
 			connected = true
 
+		case r := <-c.retryChannel:
+			topics := make([]string, 0, len(r.topics))
+			for _, t := range r.topics {
+				if _, ok := routes[t]; ok {
+					topics = append(topics, t)
+				}
+			}
+			c.enqueueBrokerOp(brokerOp{cm: r.cm, subscribe: true, topics: topics, attempt: r.attempt})
+
 		case req := <-c.routeChannel:
 			// add new route
 			if req.handler != nil {
