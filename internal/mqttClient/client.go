@@ -119,10 +119,8 @@ func NewV5(
 		OnConnectError: func(err error) {
 			log.Printf("mqttClient[%s]: connection error: %s", cfg.Name(), err)
 		},
-		ClientConfig: paho.ClientConfig{
-			ClientID:          cfg.ClientId(),
-			OnPublishReceived: []func(paho.PublishReceived) (bool, error){client.onPublishReceived},
-		},
+		ClientID:          cfg.ClientId(),
+		OnPublishReceived: []func(paho.PublishReceived) (bool, error){client.onPublishReceived},
 	}
 
 	// set up logging
