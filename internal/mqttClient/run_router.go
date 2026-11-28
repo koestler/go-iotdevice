@@ -96,12 +96,14 @@ func (c *ClientStruct) onConnectionUp(cm *autopaho.ConnectionManager, connack *p
 	log.Printf("mqttClient[%s]: connection is up", c.cfg.Name())
 
 	// hand over to the run routine which (re)subscribes all topics
+	// a pending value belongs to an older connection, replace it
 	select {
-	case <-c.ctx.Done():
-	case c.connectedChannel <- cm:
+	case <-c.connectedChannel:
+	default:
 	}
+	c.connectedChannel <- cm
 
-	// wake the publish routine; a pending wake-up is enough, so never block
+	// Wake the publishing routine. Because we just emptied the channel, and it has a buffer of 1, this never blocks.
 	select {
 	case c.publishWake <- cm:
 	default:
