@@ -3,7 +3,7 @@ package mqttDevice
 import (
 	"cmp"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 	"slices"
 

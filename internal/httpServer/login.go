@@ -1,7 +1,7 @@
 package httpServer
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 	"net/http"
 	"sync"

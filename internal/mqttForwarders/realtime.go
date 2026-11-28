@@ -2,7 +2,7 @@ package mqttForwarders
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 	"time"
 

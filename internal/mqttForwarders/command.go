@@ -2,7 +2,7 @@ package mqttForwarders
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 
 	"github.com/koestler/go-iotdevice/v3/internal/dataflow"

@@ -1,7 +1,7 @@
 package httpDevice
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"github.com/koestler/go-iotdevice/v3/internal/dataflow"

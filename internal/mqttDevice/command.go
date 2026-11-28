@@ -2,7 +2,7 @@ package mqttDevice
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 	"strings"
 
