@@ -82,14 +82,20 @@ func (c *State) SubscribeAvailableSendInitial(ctx context.Context) <-chan bool {
 	availChan := make(chan bool)
 	go func() {
 		defer close(availChan)
+		send := func(v bool) {
+			select {
+			case availChan <- v:
+			case <-ctx.Done():
+			}
+		}
 		if initialOk {
-			availChan <- avail
+			send(avail)
 		}
 		for v := range subscription.Drain() {
 			var updated bool
 			avail, updated = c.updateAvailable(avail, v)
 			if updated {
-				availChan <- avail
+				send(avail)
 			}
 		}
 	}()
