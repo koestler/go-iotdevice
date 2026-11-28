@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 )
@@ -118,4 +119,42 @@ func nameSlice(list []dataflow.RegisterStruct) []string {
 
 func mockRegister(name string) dataflow.Register {
 	return &MockRegister{NameV: name, RegisterTypeV: dataflow.NumberRegister}
+}
+
+func TestRegisterDbSubscriberReadsWhileAdding(t *testing.T) {
+	const n = 3000 // more than the subscription buffer
+
+	rdb := dataflow.NewRegisterDb()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	s := rdb.Subscribe(ctx, func(dataflow.Filterable) bool { return true })
+
+	received := make(chan int)
+	go func() {
+		count := 0
+		for range s {
+			rdb.GetFiltered(func(dataflow.Filterable) bool { return true }) // needs the read lock
+			count++
+			if count == n {
+				break
+			}
+		}
+		received <- count
+	}()
+
+	regs := make([]dataflow.Register, n)
+	for i := range regs {
+		regs[i] = mockRegister(fmt.Sprintf("R%d", i))
+	}
+	rdb.Add(regs...)
+
+	select {
+	case got := <-received:
+		if got != n {
+			t.Errorf("expect %d registers but got %d", n, got)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("deadlock: subscriber did not receive all registers")
+	}
 }

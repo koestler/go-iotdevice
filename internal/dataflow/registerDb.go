@@ -8,20 +8,32 @@ import (
 	"sync"
 )
 
-// AddStruct sends to the subscriptions while holding the lock, so the buffer must be larger than
-// the number of registers added at once; otherwise a subscriber waiting for the lock can deadlock the writer.
 const registerSubscriptionCap = 1024
 
 type RegisterSubscription struct {
 	ctx           context.Context
 	outputChannel chan RegisterStruct
 	filter        RegisterFilterFunc
+	sendMutex     *sync.Mutex // prevents sending on the channel while it is being closed
+}
+
+func (s RegisterSubscription) send(r RegisterStruct) {
+	s.sendMutex.Lock()
+	defer s.sendMutex.Unlock()
+	if s.ctx.Err() != nil {
+		return
+	}
+	select {
+	case s.outputChannel <- r:
+	case <-s.ctx.Done():
+	}
 }
 
 type RegisterDb struct {
 	registers     map[string]RegisterStruct // key: register name
 	subscriptions *list.List[RegisterSubscription]
 	lock          sync.RWMutex
+	sendLock      sync.Mutex // serializes the delivery to subscriptions; never held by readers
 }
 
 func NewRegisterDb() (registerDb *RegisterDb) {
@@ -41,28 +53,33 @@ func (rdb *RegisterDb) Add(registers ...Register) {
 }
 
 func (rdb *RegisterDb) AddStruct(registerStructs ...RegisterStruct) {
-	rdb.lock.Lock()
-	defer rdb.lock.Unlock()
+	rdb.sendLock.Lock()
+	defer rdb.sendLock.Unlock()
 
+	rdb.lock.Lock()
+	changed := make([]RegisterStruct, 0, len(registerStructs))
 	for _, reg := range registerStructs {
 		// check if present and equal
-		oldReg, ok := rdb.registers[reg.Name()]
-		if ok && reg.Equals(oldReg) {
+		if oldReg, ok := rdb.registers[reg.Name()]; ok && reg.Equals(oldReg) {
 			continue
 		}
-
-		// save to map
 		rdb.registers[reg.Name()] = reg
+		changed = append(changed, reg)
+	}
+	subscriptions := make([]RegisterSubscription, 0, rdb.subscriptions.Len())
+	for e := rdb.subscriptions.Front(); e != nil; e = e.Next() {
+		subscriptions = append(subscriptions, e.Value)
+	}
+	rdb.lock.Unlock()
 
-		// forward to subscriptions
-		for e := rdb.subscriptions.Front(); e != nil; e = e.Next() {
-			s := e.Value
+	// send outside of rdb.lock so a subscriber which reads the db cannot deadlock with the writer
+	for _, s := range subscriptions {
+		for _, reg := range changed {
 			if s.filter(reg) {
-				s.outputChannel <- reg
+				s.send(reg)
 			}
 		}
 	}
-
 }
 
 func (rdb *RegisterDb) GetAll() []RegisterStruct {
@@ -103,6 +120,7 @@ func (rdb *RegisterDb) Subscribe(ctx context.Context, filter RegisterFilterFunc)
 		ctx:           ctx,
 		outputChannel: make(chan RegisterStruct, registerSubscriptionCap),
 		filter:        filter,
+		sendMutex:     &sync.Mutex{},
 	}
 
 	rdb.lock.Lock()
@@ -125,8 +143,10 @@ func (rdb *RegisterDb) Subscribe(ctx context.Context, filter RegisterFilterFunc)
 		rdb.subscriptions.Remove(elem)
 		rdb.lock.Unlock()
 
-		// close output channel
+		// close output channel; wait for in-flight sends (they abort as the context is done)
+		s.sendMutex.Lock()
 		close(s.outputChannel)
+		s.sendMutex.Unlock()
 	}(rdb.getFilteredUnlocked(filter))
 
 	return s.outputChannel
