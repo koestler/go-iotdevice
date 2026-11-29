@@ -5,12 +5,12 @@ go 1.27.0
 require (
 	github.com/coder/websocket v1.8.15
 	github.com/dustin/go-humanize v1.1.0
-	github.com/eclipse/paho.golang v0.23.0
+	github.com/eclipse/paho.golang v0.24.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/koestler/go-list v1.1.0
-	github.com/koestler/go-victron v0.4.0
+	github.com/koestler/go-victron v0.5.0
 	github.com/mileusna/useragent v1.3.5
 	github.com/sigurn/crc16 v0.0.0-20240131213347-83fcde1e29d1
 	github.com/stretchr/testify v1.11.1

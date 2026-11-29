@@ -9,6 +9,8 @@ github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/eclipse/paho.golang v0.23.0 h1:KHgl2wz6EJo7cMBmkuhpt7C576vP+kpPv7jjvSyR6Mk=
 github.com/eclipse/paho.golang v0.23.0/go.mod h1:nQRhTkoZv8EAiNs5UU0/WdQIx2NrnWUpL9nsGJTQN04=
+github.com/eclipse/paho.golang v0.24.0 h1:TcqZlyi9nBu1GhHeD9FPI0y8Lu2mSDRm0Wj/maWVVOw=
+github.com/eclipse/paho.golang v0.24.0/go.mod h1:UgP5muyv9x5gfkVksNCkg2lAWZs1vENy5sZ17IQePHw=
 github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
 github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
@@ -23,6 +25,8 @@ github.com/koestler/go-list v1.1.0 h1:2xxaLPQM1mczIdWnky5MSmVqQb1nYVbfxZu/NrqWcG
 github.com/koestler/go-list v1.1.0/go.mod h1:TTyoC+cHX6B4Fm6cxiR59DgmXujdY8WcIVaN1VzDCHs=
 github.com/koestler/go-victron v0.4.0 h1:wq3lUegqNB2e0y9m5ylJ3n3uEVCCpsfjaty/jqNoPXU=
 github.com/koestler/go-victron v0.4.0/go.mod h1:BTiVFl4FE+J48x8hBbbWUX7tOc5Vmn3Ks+Tr5qgmKW4=
+github.com/koestler/go-victron v0.5.0 h1:pEXcCwr/2HQSMl0PYU0d4pQHApoHxP1Wz7FzG7hKHvk=
+github.com/koestler/go-victron v0.5.0/go.mod h1:lJZv/ayfImikxyNIuiH17nMAoE0KIv2gbO7SpPoSvTQ=
 github.com/kr/pretty v0.2.1/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfnI=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
 github.com/kr/pretty v0.3.1/go.mod h1:hoEshYVHaxMs3cyo3Yncou5ZscifuDolrwPKZanG3xk=
