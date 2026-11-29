@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"errors"
+
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-victron/vedirect"
 	"github.com/koestler/go-victron/vedirectapi"
 	"github.com/koestler/go-victron/veregister"
+	"github.com/tarm/serial"
 )
 
 func runVedirect(ctx context.Context, c *DeviceStruct, output dataflow.Fillable) (err error, immediateError bool) {
@@ -35,7 +37,17 @@ func runVedirect(ctx context.Context, c *DeviceStruct, output dataflow.Fillable)
 		}
 	}
 
-	api, err := vedirectapi.NewSerialRegisterApi(c.victronConfig.Device(), vedirectConfig)
+	ioPort, err := serial.OpenPort(&serial.Config{
+		Name:        c.victronConfig.Device(),
+		Baud:        vedirect.BaudRate,
+		ReadTimeout: 200 * time.Millisecond,
+	})
+	if err != nil {
+		return fmt.Errorf("cannot open port %s: %w", c.victronConfig.Device(), err), true
+	}
+
+	// NewRegisterApi closes the port on failure
+	api, err := vedirectapi.NewRegisterApi(ctx, ioPort, vedirectConfig)
 	if err != nil {
 		return err, true
 	}
@@ -112,7 +124,7 @@ func runVedirect(ctx context.Context, c *DeviceStruct, output dataflow.Fillable)
 
 		// execute a ping before fetching to make sure the device is reachable
 		// also this makes orientation in the io log easier
-		if e := api.Vd.Ping(); e != nil {
+		if e := api.Vd.Ping(ctx); e != nil {
 			err = fmt.Errorf("ping failed: %w", e)
 			return
 		}
@@ -147,7 +159,7 @@ func runVedirect(ctx context.Context, c *DeviceStruct, output dataflow.Fillable)
 			// but when fetching took longer than pollInterval, fetch again immediately
 			for {
 				if took, err := fetch(nonStaticRegisters); err != nil {
-					if errors.Is(err, vedirectapi.ErrCtxDone) {
+					if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 						// do not return an error when the context is done
 						err = nil
 					}
