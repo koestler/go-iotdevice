@@ -27,6 +27,8 @@ github.com/koestler/go-victron v0.4.0 h1:wq3lUegqNB2e0y9m5ylJ3n3uEVCCpsfjaty/jqN
 github.com/koestler/go-victron v0.4.0/go.mod h1:BTiVFl4FE+J48x8hBbbWUX7tOc5Vmn3Ks+Tr5qgmKW4=
 github.com/koestler/go-victron v0.5.0 h1:pEXcCwr/2HQSMl0PYU0d4pQHApoHxP1Wz7FzG7hKHvk=
 github.com/koestler/go-victron v0.5.0/go.mod h1:lJZv/ayfImikxyNIuiH17nMAoE0KIv2gbO7SpPoSvTQ=
+github.com/koestler/go-victron v0.6.0 h1:UPtt5Nkh5NLlZ5yLmmxjwKKgnQFPqoBsR9iNWu0TQbQ=
+github.com/koestler/go-victron v0.6.0/go.mod h1:g3gbYOQpq+qyQWrDln72Cw9wCsPC8LqSTVsYOgtDJ1M=
 github.com/kr/pretty v0.2.1/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfnI=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
 github.com/kr/pretty v0.3.1/go.mod h1:hoEshYVHaxMs3cyo3Yncou5ZscifuDolrwPKZanG3xk=

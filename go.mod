@@ -10,7 +10,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/koestler/go-list v1.1.0
-	github.com/koestler/go-victron v0.5.0
+	github.com/koestler/go-victron v0.6.0
 	github.com/mileusna/useragent v1.3.5
 	github.com/sigurn/crc16 v0.0.0-20240131213347-83fcde1e29d1
 	github.com/stretchr/testify v1.11.1
