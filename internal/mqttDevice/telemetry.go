@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"log"
+	"math"
 
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-iotdevice/v4/internal/mqttClient"
@@ -50,7 +51,11 @@ func telemetryHandler(
 
 			case dataflow.NumberRegister:
 				if v, ok := telemetryMessage.NumericValues[register.Name()]; ok {
-					fillable.Fill(dataflow.NewNumericRegisterValue(deviceName, register, v.Value))
+					val := math.NaN() // null means NaN
+					if v.Value != nil {
+						val = *v.Value
+					}
+					fillable.Fill(dataflow.NewNumericRegisterValue(deviceName, register, val))
 				}
 			case dataflow.TextRegister:
 				if v, ok := telemetryMessage.TextValues[register.Name()]; ok {

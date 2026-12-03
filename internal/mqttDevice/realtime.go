@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"log"
+	"math"
 	"strings"
 
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
@@ -76,9 +77,11 @@ func realtimeHandler(
 
 		switch register.RegisterType() {
 		case dataflow.NumberRegister:
+			val := math.NaN() // null NumVal means NaN
 			if v := realtimeMessage.NumericValue; v != nil {
-				fillable.Fill(dataflow.NewNumericRegisterValue(deviceName, register, *v))
+				val = *v
 			}
+			fillable.Fill(dataflow.NewNumericRegisterValue(deviceName, register, val))
 		case dataflow.TextRegister:
 			if v := realtimeMessage.TextValue; v != nil {
 				fillable.Fill(dataflow.NewTextRegisterValue(deviceName, register, *v))

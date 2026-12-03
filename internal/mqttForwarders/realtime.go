@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"log"
+	"math"
 	"time"
 
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
@@ -15,6 +16,11 @@ type RealtimeMessage struct {
 	NumericValue *float64 `json:"NumVal,omitempty"`
 	TextValue    *string  `json:"TextVal,omitempty"`
 	EnumIdx      *int     `json:"EnumIdx,omitempty"`
+}
+
+// RealtimeNanMessage encodes a NaN number as an explicit "NumVal": null
+type RealtimeNanMessage struct {
+	NumericValue *float64 `json:"NumVal"`
 }
 
 func runRealtimeForwarder(
@@ -124,7 +130,13 @@ func publishRealtimeMessage(cfg Config, mc mqttClient.Client, devName string, va
 		)
 	}
 
-	if payload, err := json.Marshal(convertValueToRealtimeMessage(value)); err != nil {
+	var msg any = convertValueToRealtimeMessage(value)
+	if numeric, ok := value.(dataflow.NumericRegisterValue); ok && math.IsNaN(numeric.Value()) {
+		// NaN is sent as an explicit null; the omitempty field would otherwise yield an empty object
+		msg = RealtimeNanMessage{}
+	}
+
+	if payload, err := json.Marshal(msg); err != nil {
 		log.Printf(
 			"mqttClient[%s]->device[%s]->realtime: cannot generate message: %s",
 			mc.Name(), devName, err,

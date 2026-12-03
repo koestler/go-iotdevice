@@ -1,6 +1,9 @@
 package dataflow
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 type Value interface {
 	DeviceName() string
@@ -38,7 +41,11 @@ func (v NumericRegisterValue) Value() float64 {
 	return v.value
 }
 
+// GenericValue returns nil for NaN, since NaN cannot be encoded as JSON.
 func (v NumericRegisterValue) GenericValue() any {
+	if math.IsNaN(v.value) {
+		return nil
+	}
 	return v.value
 }
 
@@ -47,7 +54,13 @@ func (v NumericRegisterValue) Equals(comp Value) bool {
 	if !ok {
 		return false
 	}
-	return v.Register().Name() == comp.Register().Name() && v.value == numericComp.value
+	if v.Register().Name() != comp.Register().Name() {
+		return false
+	}
+	if math.IsNaN(v.value) && math.IsNaN(numericComp.value) {
+		return true
+	}
+	return v.value == numericComp.value
 }
 
 func NewNumericRegisterValue(deviceName string, register Register, value float64) NumericRegisterValue {

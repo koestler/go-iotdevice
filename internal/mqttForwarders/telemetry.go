@@ -7,6 +7,7 @@ import (
 	"github.com/koestler/go-iotdevice/v4/internal/device"
 	"github.com/koestler/go-iotdevice/v4/internal/mqttClient"
 	"log"
+	"math"
 	"time"
 )
 
@@ -20,10 +21,10 @@ type TelemetryMessage struct {
 }
 
 type NumericTelemetryValue struct {
-	Category    string  `json:"Cat"`
-	Description string  `json:"Desc"`
-	Value       float64 `json:"Val"`
-	Unit        string  `json:"Unit,omitempty"`
+	Category    string   `json:"Cat"`
+	Description string   `json:"Desc"`
+	Value       *float64 `json:"Val"` // nil (null) when the value is NaN
+	Unit        string   `json:"Unit,omitempty"`
 }
 
 type TextTelemetryValue struct {
@@ -129,10 +130,14 @@ func convertValuesToNumericTelemetryValues(values []dataflow.Value) (ret map[str
 	for _, value := range values {
 		if numeric, ok := value.(dataflow.NumericRegisterValue); ok {
 			reg := value.Register()
+			var val *float64
+			if v := numeric.Value(); !math.IsNaN(v) {
+				val = &v
+			}
 			ret[reg.Name()] = NumericTelemetryValue{
 				Category:    reg.Category(),
 				Description: reg.Description(),
-				Value:       numeric.Value(),
+				Value:       val,
 				Unit:        reg.Unit(),
 			}
 		}

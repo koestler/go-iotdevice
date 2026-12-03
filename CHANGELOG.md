@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.0.1
+* Fix handling of nan numeric values (introduced with the go-victron library bump)
+
 ## 4.0.0
 * update install docs
 * fixed various spelling and grammar issues in docs and code
