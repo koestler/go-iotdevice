@@ -130,7 +130,7 @@ func publishRealtimeMessage(cfg Config, mc mqttClient.Client, devName string, va
 		)
 	}
 
-	var msg any = convertValueToRealtimeMessage(value)
+	msg := convertValueToRealtimeMessage(value)
 	if numeric, ok := value.(dataflow.NumericRegisterValue); ok && math.IsNaN(numeric.Value()) {
 		// NaN is sent as an explicit null; the omitempty field would otherwise yield an empty object
 		msg = RealtimeNanMessage{}
