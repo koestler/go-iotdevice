@@ -3,11 +3,32 @@ package modbusDevice
 import (
 	"context"
 	"fmt"
+	"log"
+	"time"
+
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-iotdevice/v4/internal/device"
 	"github.com/koestler/go-iotdevice/v4/internal/types"
-	"time"
 )
+
+const maxConsecutivePollFailures = 3
+
+type pollFailures int
+
+// handle returns the error if it is the maxConsecutivePollFailures-th failure in a row, nil otherwise.
+// A nil err resets the counter.
+func (f *pollFailures) handle(name string, err error) error {
+	if err == nil {
+		*f = 0
+		return nil
+	}
+	*f++
+	if int(*f) >= maxConsecutivePollFailures {
+		return err
+	}
+	log.Printf("modbusDevice[%s]: poll failed (%d/%d), retrying: %s", name, *f, maxConsecutivePollFailures, err)
+	return nil
+}
 
 type Config interface {
 	Bus() string

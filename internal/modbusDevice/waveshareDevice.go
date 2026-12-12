@@ -48,12 +48,13 @@ func runWaveshareRtuRelay8(ctx context.Context, c *DeviceStruct) (err error, imm
 
 	ticker := time.NewTicker(c.modbusConfig.PollInterval())
 	defer ticker.Stop()
+	var failures pollFailures
 	for {
 		select {
 		case <-ctx.Done():
 			return nil, false
 		case <-ticker.C:
-			if err := c.execPoll(registers); err != nil {
+			if err := failures.handle(c.Name(), c.execPoll(registers)); err != nil {
 				return err, false
 			}
 		case value, ok := <-commandSubscription.Drain():

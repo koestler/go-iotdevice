@@ -2,6 +2,7 @@
 
 ## 4.0.2
 * GensetDevice: log ErrorTrigger
+* ModbusDevice: only fail the device on the 3rd consecutive failure
 
 ## 4.0.1
 * Fix handling of nan numeric values (introduced with the go-victron library bump)
