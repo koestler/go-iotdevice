@@ -269,11 +269,11 @@ func computeStateNode(p Params, i Inputs, prev State) (next StateNode, errorTrig
 		if !masterSwitch {
 			return Ready, nil
 		}
-		if timeInState >= p.CrankingTimeout {
-			return Error, ErrCrankingTimeout
-		}
 		if outCheck {
 			return Stabilizing, nil
+		}
+		if timeInState >= p.CrankingTimeout {
+			return Error, ErrCrankingTimeout
 		}
 	case Stabilizing:
 		if !masterSwitch {

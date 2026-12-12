@@ -1149,3 +1149,27 @@ func TestSyncWg(t *testing.T) {
 		t.Logf("events: %s", strings.Join(events, "\n"))
 	}
 }
+
+func TestCrankingOutputCheckBeatsTimeout(t *testing.T) {
+	t0 := time.Now()
+	c := genset.NewController(
+		genset.Params{CrankingTimeout: 10 * time.Second, StabilizingTimeout: time.Minute, UMax: 300, FMax: 60, PMax: 1000, PTotMax: 1000, SinglePhase: true},
+		genset.Cranking,
+		genset.Inputs{Time: t0, IOAvailable: true, ArmSwitch: true, CommandSwitch: true},
+	)
+	var node genset.StateNode
+	c.OnStateUpdate = func(s genset.State) { node = s.Node }
+	c.Run()
+	defer c.End()
+
+	// output check passes in the same update the timeout is reached
+	c.UpdateInputsSync(func(i genset.Inputs) genset.Inputs {
+		i.Time = t0.Add(10 * time.Second)
+		i.OutputAvailable = true
+		i.U1 = 230
+		i.F = 50
+		return i
+	})
+
+	assert.Equal(t, genset.Stabilizing, node)
+}

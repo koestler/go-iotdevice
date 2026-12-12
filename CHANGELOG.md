@@ -5,6 +5,7 @@
 * GensetDevice
   * log ErrorTrigger
   * treat null numeric inputs (temperatures, voltages, power, frequency) as NaN
+  * cranking: a positive output check takes precedence over the cranking timeout
 
 ## 4.0.1
 * Fix handling of nan numeric values (introduced with the go-victron library bump)
