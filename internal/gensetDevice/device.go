@@ -214,7 +214,7 @@ func (d *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool)
 		defer ticker.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-runCtx.Done():
 				return
 			case t := <-ticker.C:
 				d.controller.UpdateInputs(func(i genset.Inputs) genset.Inputs {

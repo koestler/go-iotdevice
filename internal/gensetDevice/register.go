@@ -1,6 +1,8 @@
 package gensetDevice
 
 import (
+	"slices"
+
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-iotdevice/v4/internal/genset"
 )
@@ -255,7 +257,7 @@ var InputRegisters3P = []dataflow.RegisterStruct{
 	P3Register,
 }
 
-var InputRegisters1P = InputRegisters3P[:len(InputRegisters3P)-4]
+var InputRegisters1P = slices.Clip(InputRegisters3P[:len(InputRegisters3P)-4])
 
 var StateRegister = dataflow.NewRegisterStruct(
 	"State",
