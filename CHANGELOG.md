@@ -1,8 +1,10 @@
 # Changelog
 
 ## 4.0.2
-* GensetDevice: log ErrorTrigger
 * ModbusDevice: only fail the device on the 3rd consecutive failure
+* GensetDevice
+  * log ErrorTrigger
+  * treat null numeric inputs (temperatures, voltages, power, frequency) as NaN
 
 ## 4.0.1
 * Fix handling of nan numeric values (introduced with the go-victron library bump)

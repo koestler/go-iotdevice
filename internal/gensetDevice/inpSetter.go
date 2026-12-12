@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-iotdevice/v4/internal/genset"
@@ -49,7 +50,10 @@ func (d *DeviceStruct) numberSetter(
 				nv.Value(),
 			))
 		} else if _, isNull := v.(dataflow.NullRegisterValue); isNull {
-			log.Printf("gensetDevice[%s]: %s: got a null value, ignoring", d.Config().Name(), name)
+			log.Printf("gensetDevice[%s]: %s: got a null value, set to NaN", d.Config().Name(), name)
+			// input unavailable: NaN fails all range checks
+			c.UpdateInputs(f(math.NaN()))
+			d.StateStorage().Fill(dataflow.NewNullRegisterValue(d.Config().Name(), reg))
 		} else {
 			log.Printf("gensetDevice[%s]: %s: expected a number, got %s", d.Config().Name(), name, v.Register().RegisterType())
 		}
