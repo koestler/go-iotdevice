@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.0.2
+* GensetDevice: log ErrorTrigger
+
 ## 4.0.1
 * Fix handling of nan numeric values (introduced with the go-victron library bump)
 

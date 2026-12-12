@@ -232,7 +232,11 @@ func (d *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool)
 		if !stateSent || lastState != s.Node {
 			stateSent = true
 			lastState = s.Node
-			log.Printf("gensetDevice[%s]: state changed: %s", dName, s.Node)
+			if s.ErrorTrigger != nil {
+				log.Printf("gensetDevice[%s]: state changed: %s, error trigger: %s", dName, s.Node, s.ErrorTrigger)
+			} else {
+				log.Printf("gensetDevice[%s]: state changed: %s", dName, s.Node)
+			}
 			ss.Fill(dataflow.NewEnumRegisterValue(dName, StateRegister, int(s.Node)))
 		}
 		ss.Fill(dataflow.NewTextRegisterValue(dName, StateChangedRegister, s.Changed.Format(time.RFC1123)))
