@@ -1,5 +1,7 @@
 package gensetDevice
 
+import "math"
+
 // Average computes a moving average over a fixed-size window.
 type Average struct {
 	window int
@@ -15,7 +17,7 @@ func NewAverage(window int) *Average {
 	}
 }
 
-func (a *Average) Add(value float64) {
+func (a *Average) add(value float64) {
 	if len(a.arr) < a.window {
 		a.arr = append(a.arr, value)
 	} else {
@@ -26,7 +28,7 @@ func (a *Average) Add(value float64) {
 	a.idx %= a.window
 }
 
-func (a *Average) Value() float64 {
+func (a *Average) value() float64 {
 	if len(a.arr) == 0 {
 		return 0
 	}
@@ -35,4 +37,21 @@ func (a *Average) Value() float64 {
 		sum += v
 	}
 	return sum / float64(len(a.arr))
+}
+
+// Update adds a value and returns the new average.
+// NaN (sensor unavailable) resets the average and is returned as is.
+func (a *Average) Update(value float64) float64 {
+	if math.IsNaN(value) {
+		a.Reset()
+		return value
+	}
+	a.add(value)
+	return a.value()
+}
+
+// Reset drops all values added so far.
+func (a *Average) Reset() {
+	a.arr = a.arr[:0]
+	a.idx = 0
 }

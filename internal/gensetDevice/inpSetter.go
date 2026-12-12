@@ -154,29 +154,26 @@ func (d *DeviceStruct) inpSetter(name string) (func(*genset.Controller, dataflow
 			}
 		}), nil
 	case "U1":
-		avg := NewAverage(d.gensetConfig.UAvgWindow())
+		avg := d.newAverage(d.gensetConfig.UAvgWindow())
 		return d.numberSetter(name, U1Register, func(v float64) func(genset.Inputs) genset.Inputs {
 			return func(i genset.Inputs) genset.Inputs {
-				avg.Add(v)
-				i.U1 = avg.Value()
+				i.U1 = avg.Update(v)
 				return i
 			}
 		}), nil
 	case "U2":
-		avg := NewAverage(d.gensetConfig.UAvgWindow())
+		avg := d.newAverage(d.gensetConfig.UAvgWindow())
 		return d.numberSetter(name, U2Register, func(v float64) func(genset.Inputs) genset.Inputs {
 			return func(i genset.Inputs) genset.Inputs {
-				avg.Add(v)
-				i.U2 = avg.Value()
+				i.U2 = avg.Update(v)
 				return i
 			}
 		}), nil
 	case "U3":
-		avg := NewAverage(d.gensetConfig.UAvgWindow())
+		avg := d.newAverage(d.gensetConfig.UAvgWindow())
 		return d.numberSetter(name, U3Register, func(v float64) func(genset.Inputs) genset.Inputs {
 			return func(i genset.Inputs) genset.Inputs {
-				avg.Add(v)
-				i.U3 = avg.Value()
+				i.U3 = avg.Update(v)
 				return i
 			}
 		}), nil
@@ -202,11 +199,10 @@ func (d *DeviceStruct) inpSetter(name string) (func(*genset.Controller, dataflow
 			}
 		}), nil
 	case "F":
-		avg := NewAverage(d.gensetConfig.FAvgWindow())
+		avg := d.newAverage(d.gensetConfig.FAvgWindow())
 		return d.numberSetter(name, FRegister, func(v float64) func(genset.Inputs) genset.Inputs {
 			return func(i genset.Inputs) genset.Inputs {
-				avg.Add(v)
-				i.F = avg.Value()
+				i.F = avg.Update(v)
 				return i
 			}
 		}), nil

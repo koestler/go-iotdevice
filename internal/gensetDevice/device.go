@@ -64,6 +64,21 @@ type DeviceStruct struct {
 	commandStorage     *dataflow.ValueStorage
 	registerDbOfDevice RegisterDbOfDeviceFunc
 	controller         *genset.Controller
+
+	// averages are only accessed from within the controller goroutine
+	averages []*Average
+}
+
+func (d *DeviceStruct) newAverage(window int) *Average {
+	a := NewAverage(window)
+	d.averages = append(d.averages, a)
+	return a
+}
+
+func (d *DeviceStruct) resetAverages() {
+	for _, a := range d.averages {
+		a.Reset()
+	}
 }
 
 func NewDevice(
@@ -149,6 +164,7 @@ func (d *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool)
 	// bind inputs
 	// resolve all setters first so that an error cannot leave running subscriptions behind
 	inputBindings := d.gensetConfig.InputBindings()
+	d.averages = nil
 	inputSetters := make([]func(*genset.Controller, dataflow.Value), len(inputBindings))
 	for i, b := range inputBindings {
 		name := b.Name()
@@ -252,6 +268,11 @@ func (d *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool)
 
 	// handle output updates
 	d.controller.OnOutputUpdate = func(o genset.Outputs) {
+		// start averaging from scratch while the engine is off
+		if !o.Ignition {
+			d.resetAverages()
+		}
+
 		ss.Fill(dataflow.NewEnumRegisterValue(dName, IgnitionRegister, boolToOnOff(o.Ignition)))
 		ss.Fill(dataflow.NewEnumRegisterValue(dName, StarterRegister, boolToOnOff(o.Starter)))
 		ss.Fill(dataflow.NewEnumRegisterValue(dName, FanRegister, boolToOnOff(o.Fan)))
