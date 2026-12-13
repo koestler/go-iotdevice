@@ -51,8 +51,6 @@ func runFinder7M38(ctx context.Context, c *DeviceStruct) (err error, immediateEr
 
 	ticker := time.NewTicker(c.modbusConfig.PollInterval())
 	pollCounter := 0
-	var failures pollFailures
-
 	defer ticker.Stop()
 	for {
 		select {
@@ -62,7 +60,7 @@ func runFinder7M38(ctx context.Context, c *DeviceStruct) (err error, immediateEr
 			reducedSet := pollCounter%60 != 0
 			pollCounter++
 
-			if err := failures.handle(c.Name(), execPoll(ctx, c, registers, reducedSet)); err != nil {
+			if err := execPoll(ctx, c, registers, reducedSet); err != nil {
 				return err, false
 			}
 		}

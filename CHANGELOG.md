@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.0.3
+* Revert: ModbusDevice: only fail the device on the 3rd consecutive failure
+
 ## 4.0.2
 * ModbusDevice: only fail the device on the 3rd consecutive failure
 * GensetDevice
