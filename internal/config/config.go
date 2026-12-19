@@ -1111,6 +1111,16 @@ func (c httpDeviceConfigRead) TransformAndValidate(name string) (ret HttpDeviceC
 		ret.pollInterval = pollInterval
 	}
 
+	if c.MaxRetries == nil {
+		ret.maxRetries = 3
+	} else if *c.MaxRetries < 0 {
+		err = append(err, fmt.Errorf("HttpDevices->%s->MaxRetries=%d must be >=0",
+			name, *c.MaxRetries,
+		))
+	} else {
+		ret.maxRetries = *c.MaxRetries
+	}
+
 	return
 }
 

@@ -146,6 +146,7 @@ type httpDeviceConfigRead struct {
 	Username         string `yaml:"Username"`
 	Password         string `yaml:"Password"`
 	PollInterval     string `yaml:"PollInterval"`
+	MaxRetries       *int   `yaml:"MaxRetries"`
 }
 
 type mqttDeviceConfigRead struct {

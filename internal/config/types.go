@@ -166,6 +166,7 @@ type HttpDeviceConfig struct {
 	username     string
 	password     string
 	pollInterval time.Duration
+	maxRetries   int
 }
 
 type MqttDeviceConfig struct {

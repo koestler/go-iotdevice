@@ -250,6 +250,7 @@ HttpDevices:
     Username: admin
     Password: my-secret
     PollInterval: 5s
+    MaxRetries: 5
 
 MqttDevices:
   bmv1:
@@ -1406,6 +1407,10 @@ func TestReadConfig_Complete(t *testing.T) {
 		if expect, got := 5*time.Second, hd.PollInterval(); expect != got {
 			t.Errorf("expect HttpDevices->tcw241->PollInterval to be %s but got %s", expect, got)
 		}
+
+		if expect, got := 5, hd.MaxRetries(); expect != got {
+			t.Errorf("expect HttpDevices->tcw241->MaxRetries to be %d but got %d", expect, got)
+		}
 	}
 
 	if expect, got := 1, len(config.MqttDevices()); expect != got {
@@ -2541,6 +2546,10 @@ func TestReadConfig_Default(t *testing.T) {
 
 		if expect, got := time.Second, hd.PollInterval(); expect != got {
 			t.Errorf("expect HttpDevices->tcw241->PollInterval to be %s but got %s", expect, got)
+		}
+
+		if expect, got := 3, hd.MaxRetries(); expect != got {
+			t.Errorf("expect HttpDevices->tcw241->MaxRetries to be %d but got %d", expect, got)
 		}
 	}
 

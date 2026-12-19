@@ -257,6 +257,7 @@ func (c HttpDeviceConfig) convertToRead() httpDeviceConfigRead {
 		Username:         c.username,
 		Password:         redact(c.password),
 		PollInterval:     c.pollInterval.String(),
+		MaxRetries:       &c.maxRetries,
 	}
 }
 

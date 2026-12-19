@@ -498,6 +498,10 @@ func (c HttpDeviceConfig) PollInterval() time.Duration {
 	return c.pollInterval
 }
 
+func (c HttpDeviceConfig) MaxRetries() int {
+	return c.maxRetries
+}
+
 // Getters for MqttDeviceConfig struct
 
 func (c MqttDeviceConfig) Kind() types.MqttDeviceKind {
