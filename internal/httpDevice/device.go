@@ -130,7 +130,7 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 
 	// setup subscription to listen for updates of writable registers
 	deviceName := ds.Config().Name()
-	_, commandSubscription := ds.commandStorage.SubscribeReturnInitial(runCtx, func(curr, prev dataflow.Value) bool {
+	commandSubscription := ds.commandStorage.SubscribeSendInitial(runCtx, func(curr, prev dataflow.Value) bool {
 		return !prev.Equals(curr) && curr.DeviceName() == deviceName && !dataflow.IsNullRegisterValue(curr)
 	})
 
