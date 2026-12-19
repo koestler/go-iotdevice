@@ -2,7 +2,7 @@
 
 ## 4.1.0
 * genset: Phase Power P1 -> Load P1
-* httpDevice: retry http requests up to MaxRetries times (default 3)
+* httpDevice: retry failed poll requests and commands that never reached the device up to MaxRetries times (default 3)
 
 ## 4.0.3
 * Revert: ModbusDevice: only fail the device on the 3rd consecutive failure

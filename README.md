@@ -951,7 +951,7 @@ HttpDevices:                                               # optional, a list of
     Username: admin                                        # optional, default empty, username used to log in
     Password: my-secret                                    # optional, default empty, password used to log in
     PollInterval: 1s                                       # optional, default 1s, how often to fetch the device status
-    MaxRetries: 3                                          # optional, default 3, min 0, how often a failed GET / POST request is retried before the device is restarted / the command is dropped
+    MaxRetries: 3                                          # optional, default 3, min 0, how often a failed poll request is retried before the device is restarted; commands are only retried when the connection could not be established
     Filter:                                                # optional, default include all, defines which registers are included,
       # The rules are applied in order beginning with IncludeRegisters (highest priority) and ending with DefaultInclude (lowest priority).
       IncludeRegisters:                                    # optional, default empty, if a register is on this list, it is returned
