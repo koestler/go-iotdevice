@@ -20,6 +20,7 @@ type Config interface {
 	Username() string
 	Password() string
 	PollInterval() time.Duration
+	MaxRetries() int
 }
 
 type DeviceStruct struct {
@@ -80,7 +81,7 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 	}
 
 	execPoll := func() error {
-		if err := ds.poll(); err != nil {
+		if err := ds.withRetry(runCtx, "poll", ds.poll); err != nil {
 			return fmt.Errorf("httpDevice[%s]: error: %w", ds.Name(), err)
 		} else {
 			if ds.Config().LogDebug() {
@@ -105,7 +106,6 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 		return !prev.Equals(curr) && curr.DeviceName() == deviceName && !dataflow.IsNullRegisterValue(curr)
 	})
 
-
 	pollTicker := time.NewTicker(ds.httpConfig.PollInterval())
 	defer pollTicker.Stop()
 	for {
@@ -118,7 +118,7 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 			}
 		case value := <-commandSubscription.Drain():
 			if value != nil {
-				ds.execCommand(value)
+				ds.execCommand(runCtx, value)
 			}
 		}
 	}
@@ -168,7 +168,34 @@ func (ds *DeviceStruct) poll() error {
 	return nil
 }
 
-func (ds *DeviceStruct) execCommand(value dataflow.Value) {
+const retryDelay = 200 * time.Millisecond
+
+// withRetry executes fn and retries it up to MaxRetries times on failure, waiting retryDelay between attempts.
+// It returns nil on the first success or the last error once all attempts failed or ctx is done.
+func (ds *DeviceStruct) withRetry(ctx context.Context, what string, fn func() error) (err error) {
+	maxRetries := ds.httpConfig.MaxRetries()
+	for attempt := range maxRetries + 1 {
+		if attempt > 0 {
+			if ds.Config().LogDebug() {
+				log.Printf(
+					"httpDevice[%s]: %s failed, retry %d/%d: %s",
+					ds.Name(), what, attempt, maxRetries, err,
+				)
+			}
+			select {
+			case <-ctx.Done():
+				return err
+			case <-time.After(retryDelay):
+			}
+		}
+		if err = fn(); err == nil {
+			return nil
+		}
+	}
+	return err
+}
+
+func (ds *DeviceStruct) execCommand(ctx context.Context, value dataflow.Value) {
 	// reset the command (also on failure); this allows the same command (e.g. toggle) to be sent again
 	defer ds.commandStorage.Fill(dataflow.NewNullRegisterValue(ds.Config().Name(), value.Register()))
 
@@ -187,38 +214,48 @@ func (ds *DeviceStruct) execCommand(value dataflow.Value) {
 		return
 	}
 
-		request.URL = ds.httpConfig.Url().JoinPath(request.URL.String())
-		request.SetBasicAuth(ds.httpConfig.Username(), ds.httpConfig.Password())
-		if resp, err := ds.httpClient.Do(request); err != nil {
-			log.Printf(
-				"httpDevice[%s]: command request failed: %s",
-				ds.Name(), err,
-			)
-		} else {
-			// make sure the response body is closed
-			defer resp.Body.Close() //nolint:errcheck
+	request.URL = ds.httpConfig.Url().JoinPath(request.URL.String())
+	request.SetBasicAuth(ds.httpConfig.Username(), ds.httpConfig.Password())
 
-			if resp.StatusCode != http.StatusOK {
-				log.Printf(
-					"httpDevice[%s]: command request failed with code: %d",
-					ds.Config().Name(), resp.StatusCode,
-				)
-				return
-			}
-
-			if _, err = io.ReadAll(resp.Body); err != nil {
-				log.Printf(
-					"httpDevice[%s]: command cannot read body: %s",
-					ds.Config().Name(), err,
-				)
-				return
-			}
-
-			if ds.Config().LogDebug() {
-				log.Printf("httpDevice[%s]: command request successful", ds.Config().Name())
-			}
-			onSuccess()
+	if err := ds.withRetry(ctx, "command", func() error { return ds.sendCommand(request) }); err != nil {
+		log.Printf(
+			"httpDevice[%s]: command failed: %s",
+			ds.Name(), err,
+		)
+		return
 	}
+
+	if ds.Config().LogDebug() {
+		log.Printf("httpDevice[%s]: command request successful", ds.Config().Name())
+	}
+	onSuccess()
+}
+
+func (ds *DeviceStruct) sendCommand(request *http.Request) error {
+	// rewind the body since a previous attempt may have consumed it
+	if request.GetBody != nil {
+		body, err := request.GetBody()
+		if err != nil {
+			return fmt.Errorf("cannot reset request body: %w", err)
+		}
+		request.Body = body
+	}
+
+	resp, err := ds.httpClient.Do(request)
+	if err != nil {
+		return fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("request failed with code: %d", resp.StatusCode)
+	}
+
+	if _, err = io.ReadAll(resp.Body); err != nil {
+		return fmt.Errorf("cannot read body: %w", err)
+	}
+
+	return nil
 }
 
 func (ds *DeviceStruct) addIgnoreRegister(
