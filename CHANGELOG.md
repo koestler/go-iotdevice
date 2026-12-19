@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.0.4
+* genset: Phase Power P1 -> Load P1
+
 ## 4.0.3
 * Revert: ModbusDevice: only fail the device on the 3rd consecutive failure
 

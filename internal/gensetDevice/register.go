@@ -210,7 +210,7 @@ var U3Register = NewNumberRegister(
 var P1Register = NewNumberRegister(
 	"Inputs",
 	"P1",
-	"Phase Power P1",
+	"Load P1",
 	"W",
 	24,
 )
