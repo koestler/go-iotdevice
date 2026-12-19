@@ -1,3 +1,12 @@
+// Package httpDevice polls devices via HTTP and sends commands to them.
+//
+// Requests are executed sequentially by a single goroutine, so there is never more than one request in flight:
+// a poll (including its retries) blocks pending commands and vice versa.
+// Failed requests are retried up to MaxRetries times, waiting retryDelay between attempts:
+//   - polls are retried on network errors, unreadable bodies and status codes other than 200 and 4xx;
+//     once all attempts failed, the device is restarted.
+//   - commands are not necessarily idempotent and are therefore only retried when the connection
+//     could not be established (dial errors), i.e. the request never reached the device.
 package httpDevice
 
 import (
@@ -14,6 +23,15 @@ import (
 	"github.com/koestler/go-iotdevice/v4/internal/dataflow"
 	"github.com/koestler/go-iotdevice/v4/internal/device"
 	"github.com/koestler/go-iotdevice/v4/internal/types"
+)
+
+const (
+	// this tool is designed to serve devices running on the local network -> use relatively short timeouts
+	requestTimeout = time.Second
+	// dialTimeout must be shorter than requestTimeout so that connect timeouts surface as dial errors
+	dialTimeout   = 500 * time.Millisecond
+	dialKeepAlive = 30 * time.Second
+	retryDelay    = 200 * time.Millisecond
 )
 
 type Config interface {
@@ -54,11 +72,7 @@ func NewDevice(
 		registerFilter: dataflow.RegisterFilter(deviceConfig.Filter()),
 		commandStorage: commandStorage,
 
-		httpClient: &http.Client{
-			// this tool is designed to serve devices running on the local network
-			// -> use a relatively short timeout
-			Timeout: time.Second,
-		},
+		httpClient: newHttpClient(),
 
 		sort: make(map[string]int),
 	}
@@ -69,12 +83,24 @@ func NewDevice(
 	return ds
 }
 
+func newHttpClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{
+		Timeout:   dialTimeout,
+		KeepAlive: dialKeepAlive,
+	}).DialContext
+	return &http.Client{
+		Timeout:   requestTimeout,
+		Transport: transport,
+	}
+}
+
 func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool) {
 	runCtx, runCtxCancel := context.WithCancel(ctx)
 	defer runCtxCancel()
 
 	// setup request
-	if ds.pollRequest, err = ds.GetRequest(ds.impl.GetPath()); err != nil {
+	if ds.pollRequest, err = ds.GetRequest(runCtx, ds.impl.GetPath()); err != nil {
 		return err, true
 	}
 
@@ -126,9 +152,9 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 	}
 }
 
-func (ds *DeviceStruct) GetRequest(path string) (request *http.Request, err error) {
+func (ds *DeviceStruct) GetRequest(ctx context.Context, path string) (request *http.Request, err error) {
 	addr := ds.httpConfig.Url().JoinPath(path)
-	request, err = http.NewRequest(http.MethodGet, addr.String(), nil)
+	request, err = http.NewRequestWithContext(ctx, http.MethodGet, addr.String(), nil)
 	if err != nil {
 		return
 	}
@@ -148,36 +174,36 @@ func (ds *DeviceStruct) getRegisterSort(category string) int {
 	}
 }
 
-// poll fetches and handles the device status. Request errors are retryable, HandleResponse errors are not.
-func (ds *DeviceStruct) poll() (err error, retry bool) {
+// poll fetches and handles the device status. Request errors are retryable,
+// 4xx responses and HandleResponse errors are not.
+func (ds *DeviceStruct) poll() (retry bool, err error) {
 	resp, err := ds.httpClient.Do(ds.pollRequest)
 	if err != nil {
-		return fmt.Errorf("GET %s failed: %w", ds.pollRequest.URL.String(), err), true
+		return true, fmt.Errorf("GET %s failed: %w", ds.pollRequest.URL.String(), err)
 	}
 	defer resp.Body.Close() //nolint:errcheck
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return fmt.Errorf("cannot get response body: %w", err), true
+		return true, fmt.Errorf("cannot get response body: %w", err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("GET %s failed with code: %d", ds.pollRequest.URL.String(), resp.StatusCode), true
+		isClientError := resp.StatusCode >= 400 && resp.StatusCode < 500
+		return !isClientError, fmt.Errorf("GET %s failed with code: %d", ds.pollRequest.URL.String(), resp.StatusCode)
 	}
 
 	if err := ds.impl.HandleResponse(body); err != nil {
-		return err, false
+		return false, err
 	}
 
-	return nil, false
+	return false, nil
 }
-
-const retryDelay = 200 * time.Millisecond
 
 // withRetry executes fn and retries it up to MaxRetries times as long as fn fails and reports retry=true,
 // waiting retryDelay between attempts.
 // It returns nil on the first success or the last error once fn reports a non-retryable error,
 // all attempts failed or ctx is done.
-func (ds *DeviceStruct) withRetry(ctx context.Context, what string, fn func() (err error, retry bool)) (err error) {
+func (ds *DeviceStruct) withRetry(ctx context.Context, what string, fn func() (retry bool, err error)) (err error) {
 	maxRetries := ds.httpConfig.MaxRetries()
 	for attempt := range maxRetries + 1 {
 		if attempt > 0 {
@@ -192,7 +218,7 @@ func (ds *DeviceStruct) withRetry(ctx context.Context, what string, fn func() (e
 			}
 		}
 		var retry bool
-		if err, retry = fn(); err == nil || !retry {
+		if retry, err = fn(); err == nil || !retry {
 			return err
 		}
 	}
@@ -218,10 +244,11 @@ func (ds *DeviceStruct) execCommand(ctx context.Context, value dataflow.Value) {
 		return
 	}
 
+	request = request.WithContext(ctx)
 	request.URL = ds.httpConfig.Url().JoinPath(request.URL.String())
 	request.SetBasicAuth(ds.httpConfig.Username(), ds.httpConfig.Password())
 
-	if err := ds.withRetry(ctx, "command", func() (error, bool) { return ds.sendCommand(request) }); err != nil {
+	if err := ds.withRetry(ctx, "command", func() (bool, error) { return ds.sendCommand(request) }); err != nil {
 		log.Printf(
 			"httpDevice[%s]: command failed: %s",
 			ds.Name(), err,
@@ -237,31 +264,31 @@ func (ds *DeviceStruct) execCommand(ctx context.Context, value dataflow.Value) {
 
 // sendCommand sends the command request. Since commands are not necessarily idempotent (e.g. pulse),
 // only errors where the request clearly never reached the device are retryable.
-func (ds *DeviceStruct) sendCommand(request *http.Request) (err error, retry bool) {
+func (ds *DeviceStruct) sendCommand(request *http.Request) (retry bool, err error) {
 	// rewind the body since a previous attempt may have consumed it
 	if request.GetBody != nil {
 		body, err := request.GetBody()
 		if err != nil {
-			return fmt.Errorf("cannot reset request body: %w", err), false
+			return false, fmt.Errorf("cannot reset request body: %w", err)
 		}
 		request.Body = body
 	}
 
 	resp, err := ds.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("request failed: %w", err), isDialError(err)
+		return isDialError(err), fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("request failed with code: %d", resp.StatusCode), false
+		return false, fmt.Errorf("request failed with code: %d", resp.StatusCode)
 	}
 
 	if _, err = io.ReadAll(resp.Body); err != nil {
-		return fmt.Errorf("cannot read body: %w", err), false
+		return false, fmt.Errorf("cannot read body: %w", err)
 	}
 
-	return nil, false
+	return false, nil
 }
 
 // isDialError reports whether err happened while establishing the connection (e.g. DNS failure,
