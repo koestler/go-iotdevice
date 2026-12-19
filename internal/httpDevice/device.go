@@ -105,56 +105,6 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 		return !prev.Equals(curr) && curr.DeviceName() == deviceName && !dataflow.IsNullRegisterValue(curr)
 	})
 
-	execCommand := func(value dataflow.Value) {
-		// reset the command (also on failure); this allows the same command (e.g. toggle) to be sent again
-		defer ds.commandStorage.Fill(dataflow.NewNullRegisterValue(ds.Config().Name(), value.Register()))
-
-		if ds.Config().LogDebug() {
-			log.Printf(
-				"httpDevice[%s]: command: %s",
-				ds.Name(), value.String(),
-			)
-		}
-		if request, onSuccess, err := ds.impl.CommandValueRequest(value); err != nil {
-			log.Printf(
-				"httpDevice[%s]: command request generation failed: %s",
-				ds.Name(), err,
-			)
-		} else {
-			request.URL = ds.httpConfig.Url().JoinPath(request.URL.String())
-			request.SetBasicAuth(ds.httpConfig.Username(), ds.httpConfig.Password())
-			if resp, err := ds.httpClient.Do(request); err != nil {
-				log.Printf(
-					"httpDevice[%s]: command request failed: %s",
-					ds.Name(), err,
-				)
-			} else {
-				// make sure the response body is closed
-				defer resp.Body.Close() //nolint:errcheck
-
-				if resp.StatusCode != http.StatusOK {
-					log.Printf(
-						"httpDevice[%s]: command request failed with code: %d",
-						ds.Config().Name(), resp.StatusCode,
-					)
-					return
-				}
-
-				if _, err = io.ReadAll(resp.Body); err != nil {
-					log.Printf(
-						"httpDevice[%s]: command cannot read body: %s",
-						ds.Config().Name(), err,
-					)
-					return
-				}
-
-				if ds.Config().LogDebug() {
-					log.Printf("httpDevice[%s]: command request successful", ds.Config().Name())
-				}
-				onSuccess()
-			}
-		}
-	}
 
 	pollTicker := time.NewTicker(ds.httpConfig.PollInterval())
 	defer pollTicker.Stop()
@@ -168,7 +118,7 @@ func (ds *DeviceStruct) Run(ctx context.Context) (err error, immediateError bool
 			}
 		case value := <-commandSubscription.Drain():
 			if value != nil {
-				execCommand(value)
+				ds.execCommand(value)
 			}
 		}
 	}
@@ -216,6 +166,59 @@ func (ds *DeviceStruct) poll() error {
 	}
 
 	return nil
+}
+
+func (ds *DeviceStruct) execCommand(value dataflow.Value) {
+	// reset the command (also on failure); this allows the same command (e.g. toggle) to be sent again
+	defer ds.commandStorage.Fill(dataflow.NewNullRegisterValue(ds.Config().Name(), value.Register()))
+
+	if ds.Config().LogDebug() {
+		log.Printf(
+			"httpDevice[%s]: command: %s",
+			ds.Name(), value.String(),
+		)
+	}
+	request, onSuccess, err := ds.impl.CommandValueRequest(value)
+	if err != nil {
+		log.Printf(
+			"httpDevice[%s]: command request generation failed: %s",
+			ds.Name(), err,
+		)
+		return
+	}
+
+		request.URL = ds.httpConfig.Url().JoinPath(request.URL.String())
+		request.SetBasicAuth(ds.httpConfig.Username(), ds.httpConfig.Password())
+		if resp, err := ds.httpClient.Do(request); err != nil {
+			log.Printf(
+				"httpDevice[%s]: command request failed: %s",
+				ds.Name(), err,
+			)
+		} else {
+			// make sure the response body is closed
+			defer resp.Body.Close() //nolint:errcheck
+
+			if resp.StatusCode != http.StatusOK {
+				log.Printf(
+					"httpDevice[%s]: command request failed with code: %d",
+					ds.Config().Name(), resp.StatusCode,
+				)
+				return
+			}
+
+			if _, err = io.ReadAll(resp.Body); err != nil {
+				log.Printf(
+					"httpDevice[%s]: command cannot read body: %s",
+					ds.Config().Name(), err,
+				)
+				return
+			}
+
+			if ds.Config().LogDebug() {
+				log.Printf("httpDevice[%s]: command request successful", ds.Config().Name())
+			}
+			onSuccess()
+	}
 }
 
 func (ds *DeviceStruct) addIgnoreRegister(
